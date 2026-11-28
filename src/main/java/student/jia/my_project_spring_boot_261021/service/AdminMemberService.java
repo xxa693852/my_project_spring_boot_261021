@@ -38,9 +38,10 @@ public class AdminMemberService {
         if (page < 1 || page > Integer.MAX_VALUE / 20 || query.length() > 254) {
             throw new IllegalArgumentException("搜尋條件或頁碼不正確");
         }
-        String term = query.strip();
+        // 姓名、帳號與 Email 依空白分詞，但不套用活動同義詞，以免誤配身分資料。
+        List<List<String>> groups = EventSearchTerms.groups(query, 254, false);
         PageRequest request = PageRequest.of(page - 1, 20, Sort.by(Sort.Direction.DESC, "id"));
-        Page<Member> results = members.findByAccountContainingOrNameContainingOrEmailContaining(term, term, term, request);
+        Page<Member> results = members.searchKeywords(groups, request);
         LocalDateTime now = now();
         List<MemberSummary> items = new ArrayList<>();
         for (Member member : results) {

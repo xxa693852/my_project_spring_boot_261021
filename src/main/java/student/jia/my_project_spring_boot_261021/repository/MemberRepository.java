@@ -16,7 +16,7 @@ import student.jia.my_project_spring_boot_261021.entity.Member;
  * 會員資料存取介面，由 Spring Data JPA 依方法名稱或 @Query 產生查詢。
  * Optional 代表可能查無資料；exists 開頭的方法回傳是否存在，並不回傳會員物件。
  */
-public interface MemberRepository extends JpaRepository<Member, Long> {
+public interface MemberRepository extends JpaRepository<Member, Long>, MemberKeywordSearchRepository {
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Transactional
     @Query("""

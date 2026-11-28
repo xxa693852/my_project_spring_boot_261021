@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Spring Boot 問答練習室</title>
+<style>
+:root{color-scheme:light;--green:#245c48;--muted:#647269;--line:#dbe3dc}*{box-sizing:border-box}body{margin:0;background:#f6f7f2;color:#23362c;font:17px/1.85 system-ui,"Microsoft JhengHei",sans-serif}header{background:#183f32;color:white;padding:46px max(24px,calc((100vw - 1040px)/2)) 36px}header small{letter-spacing:.16em;color:#b7d4c1}h1{font-size:clamp(28px,4vw,42px);line-height:1.3;margin:12px 0}header p{margin:0;color:#d8e7dc}main{max-width:1088px;margin:auto;padding:24px}.toolbar{position:sticky;top:0;background:#f6f7f2f5;backdrop-filter:blur(12px);padding:16px 0;z-index:2;border-bottom:1px solid var(--line)}.search{display:block;width:100%;border:1px solid #bdcdbf;border-radius:10px;padding:14px 16px;background:white;font:inherit}.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}button,select{font:inherit;font-size:14px;border:1px solid #c9d5cc;border-radius:8px;padding:8px 12px;background:white;color:var(--green);cursor:pointer}button:hover{background:#e9f1e8}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #d79e43;outline-offset:3px}.count{font-size:14px;color:var(--muted);margin-left:auto}.progress{height:5px;background:#dce6db;margin-top:14px;border-radius:5px;overflow:hidden}.progress span{display:block;height:100%;background:var(--green);width:0;transition:width .2s}article{background:white;border:1px solid var(--line);border-radius:14px;margin:20px 0;overflow:hidden;box-shadow:0 4px 18px #23432b05}summary{padding:22px;cursor:pointer;font-size:19px;font-weight:650;list-style:none;display:flex;gap:14px;align-items:baseline}summary::-webkit-details-marker{display:none}summary:after{content:'＋';margin-left:auto;color:var(--green)}details[open]>summary:after{content:'－'}.number{color:#748b78;font:14px ui-monospace,monospace}.answer{padding:0 26px 24px;border-top:1px solid #edf0eb;overflow-wrap:anywhere}.answer h4{font-size:18px;color:var(--green);margin:26px 0 12px}.answer p{margin:18px 0}.answer ul,.answer ol{padding-left:26px}.answer li{margin:10px 0}pre{background:#172c24;color:#e2f1e7;padding:20px;border-radius:10px;overflow:auto;font:14px/1.75 Consolas,"Microsoft JhengHei",monospace;tab-size:4}code{font-family:Consolas,monospace}p code,li code{background:#edf3ed;padding:2px 5px;border-radius:4px;color:#2b6249}table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px solid var(--line);padding:8px 12px}.card-footer{display:flex;justify-content:flex-end;border-top:1px solid #edf0eb;padding:10px 20px;background:#fafbf8}.done[aria-pressed=true]{background:var(--green);color:white;border-color:var(--green)}#empty{text-align:center;padding:46px;color:var(--muted)}footer{max-width:1040px;margin:20px auto 40px;padding:0 24px;font-size:13px;color:var(--muted)}[hidden]{display:none!important}@media(max-width:600px){main{padding:12px}summary{padding:18px;font-size:17px}.answer{padding:0 18px 18px}.count{width:100%;margin:0}pre{font-size:13px;padding:14px}}@media print{header{background:none;color:black;padding:10px}.toolbar,.card-footer,footer{display:none}article{break-inside:avoid;box-shadow:none}body{background:white}pre{white-space:pre-wrap;color:black;background:#f3f3f3}}
+</style></head><body>
+<header><small>JAVA / SPRING BOOT · STUDY NOTES</small><h1>Spring Boot 問答練習室</h1><p>先試著回答，再展開解析。把每次理解，累積成自己的知識。</p></header>
+<main><section class="toolbar" aria-label="問答工具"><label for="search">搜尋問題與答案</label><input id="search" class="search" type="search" placeholder="例如：相依注入、交易、CORS…" autocomplete="off"><div class="controls"><select id="filter" aria-label="學習進度篩選"><option value="all">全部問題</option><option value="todo">尚未熟悉</option><option value="done">已熟悉</option></select><button id="expand">展開目前問題</button><button id="collapse">收合全部答案</button><button id="random">隨機練一題</button><span id="count" class="count" role="status" aria-live="polite"></span></div><div class="progress" role="progressbar" aria-label="已熟悉進度" aria-valuemin="0" aria-valuenow="0"><span></span></div></section>
+<section id="cards" aria-label="問答內容"><article id="question-1"><details><summary><span class="number">01</span><span>什麼是耦合度？如何透過 Spring 降低耦合度？</span></summary><div class="answer"><p><strong>耦合度</strong>是指程式中的類別或模組彼此依賴的程度。耦合度高時，一個元件的變動較容易影響其他元件；降低不必要的耦合，通常能讓程式更容易替換、測試與維護。</p>
+<h4 id="section">案例：訂單成立後傳送通知</h4>
+<p>假設訂單服務直接建立電子郵件通知物件：</p>
+<pre><code class="language-java">class OrderService {
+    private final EmailNotifier notifier = new EmailNotifier();
+
+    public void placeOrder() {
+        notifier.send(&quot;訂單已成立&quot;);
+    }
+}
+</code></pre>
+<p>這時 <code>OrderService</code> 直接依賴 <code>EmailNotifier</code>。如果改用簡訊通知，就需要修改訂單服務；測試時也較難替換通知方式。</p>
+<p>可以改成依賴介面，並透過 Spring 的<strong>建構子注入</strong>取得實作：</p>
+<pre><code class="language-java">public interface Notifier {
+    void send(String message);
+}
+
+@Component
+class EmailNotifier implements Notifier {
+    @Override
+    public void send(String message) {
+        System.out.println(&quot;寄送電子郵件：&quot; + message);
+    }
+}
+
+@Service
+class OrderService {
+    private final Notifier notifier;
+
+    OrderService(Notifier notifier) {
+        this.notifier = notifier;
+    }
+
+    public void placeOrder() {
+        notifier.send(&quot;訂單已成立&quot;);
+    }
+}
+</code></pre>
+<p>Spring 會將符合條件的 <code>Notifier</code> Bean 注入 <code>OrderService</code>。若改用其他通知方式，可提供另一個實作並調整 Bean 設定，訂單服務不必直接改寫；測試時也能注入測試用的實作或 mock。若同時存在多個 <code>Notifier</code> Bean，需使用 <code>@Qualifier</code>、<code>@Primary</code> 等方式指定要注入哪一個。</p>
+<pre><code>高耦合：OrderService ──直接建立──&gt; EmailNotifier
+低耦合：OrderService ──依賴──&gt; Notifier 介面 &lt;──實作── EmailNotifier
+</code></pre>
+<p>此例降低了對特定通知實作的依賴，但訂單服務仍然依賴 <code>Notifier</code> 介面，並非完全沒有耦合。</p>
+</div></details><div class="card-footer"><button class="done" aria-pressed="false" aria-label="什麼是耦合度？如何透過 Spring 降低耦合度？：標記熟悉程度">標記為已熟悉</button></div></article>
+<article id="question-2"><details><summary><span class="number">02</span><span>什麼是 Spring Boot？</span></summary><div class="answer"><p>Spring Boot 是建立在 <strong>Spring Framework</strong> 之上的開源框架，目的是簡化 Spring 應用程式的建立、設定、執行與部署。它適合用來開發 Web API、網站後端、批次處理程式和微服務等應用。</p>
+<p>Spring Framework 提供相依注入、MVC、資料存取等基礎能力；Spring Boot 則在這些能力之上提供預設設定和整合工具，讓開發者更快開始開發。</p>
+<h4 id="section">主要特色</h4>
+<ul>
+<li>**Starter 相依套件：**以一個相依套件引入某項功能常用的相關套件，例如 <code>spring-boot-starter-web</code>。</li>
+<li>**自動設定：**根據類別路徑、現有 Bean 和設定屬性，在條件符合時提供預設設定；開發者仍可自行調整或覆寫。</li>
+<li>**嵌入式伺服器：**常見的 Web 應用程式可以使用嵌入式 Tomcat 等伺服器，以可執行 JAR 啟動。</li>
+<li>**外部化設定：**可透過設定檔、環境變數及命令列參數，調整不同環境的行為。</li>
+<li>**營運支援：**加入 Actuator 後，可依設定提供健康狀態與指標等端點，協助監控應用程式。</li>
+</ul>
+<h4 id="section-1">實際例子</h4>
+<p>建立訂單 API 時，可以加入 Web Starter、撰寫 <code>@RestController</code>，再啟動應用程式。Spring Boot 會依專案條件設定 MVC 與伺服器等元件，讓你把主要精力放在訂單處理邏輯上。資料庫、安全性和部署環境等仍需要依需求設定。</p>
+<pre><code>Spring Framework：提供基礎能力
+          ↓
+Spring Boot：整合相依套件、自動設定與執行工具
+          ↓
+應用程式：撰寫訂單 API 和業務邏輯
+</code></pre>
+</div></details><div class="card-footer"><button class="done" aria-pressed="false" aria-label="什麼是 Spring Boot？：標記熟悉程度">標記為已熟悉</button></div></article>
+<article id="question-3"><details><summary><span class="number">03</span><span>Spring Bean 是什麼？如何建立與使用？</span></summary><div class="answer"><p><strong>Spring Bean 是由 Spring 容器建立、組裝並管理的物件。</strong> Bean 本身仍然是 Java 物件；差別在於，Spring 知道它的存在，並依設定負責提供、注入和管理它。</p>
+<p>Spring 容器通常指 <code>ApplicationContext</code>。它會依照 Bean 定義建立物件、處理相依關係，並在適當時機呼叫生命週期方法。</p>
+<h4 id="spring-bean">一般物件與 Spring Bean</h4>
+<pre><code class="language-java">// 自己建立的物件：由程式自行取得並管理
+OrderService service = new OrderService();
+</code></pre>
+<p>直接透過 <code>new</code> 建立的物件不會因此自動成為 Spring Bean。若將類別註冊給 Spring，則可由容器建立並提供給需要它的其他 Bean。</p>
+<pre><code>一般物件：程式 ──new──&gt; 物件
+
+Spring Bean：Spring 容器 ──建立與管理──&gt; Bean
+                        └──注入──&gt; 需要它的其他 Bean
+</code></pre>
+<h4 id="section">案例：訂單服務使用通知服務</h4>
+<pre><code class="language-java">import org.springframework.stereotype.Service;
+
+@Service
+class NotificationService {
+    public void send(String message) {
+        System.out.println(message);
+    }
+}
+
+@Service
+class OrderService {
+    private final NotificationService notificationService;
+
+    // Spring 建立 OrderService 時，會注入需要的 NotificationService
+    public OrderService(NotificationService notificationService) {
+        this.notificationService = notificationService;
+    }
+
+    public void placeOrder() {
+        notificationService.send(&quot;訂單已成立&quot;);
+    }
+}
+</code></pre>
+<p>Spring 掃描到這兩個 <code>@Service</code> 類別後，會註冊對應的 Bean 定義。建立 <code>OrderService</code> 時，容器會尋找符合建構子參數的 <code>NotificationService</code> Bean 並注入。這稱為<strong>相依注入（Dependency Injection，DI）</strong>。</p>
+<pre><code>Spring 容器
+ ├── NotificationService Bean
+ └── OrderService Bean ──使用──&gt; NotificationService Bean
+</code></pre>
+<h4 id="bean">如何註冊 Bean？</h4>
+<p>「註冊 Bean」可以想成<strong>告訴 Spring 容器有一個物件需要由它管理</strong>。Spring 會先記住如何取得這個物件；建立後，其他 Spring 管理的物件就可以透過相依注入使用它。</p>
+<p>常見方式有兩種：</p>
+<h5 id="section-1">方式一：在自己的類別加註解</h5>
+<p>例如，在自己寫的通知服務上加 <code>@Service</code>：</p>
+<pre><code class="language-java">import org.springframework.stereotype.Service;
+
+@Service
+public class NotificationService {
+    public void send(String message) {
+        System.out.println(message);
+    }
+}
+</code></pre>
+<p>Spring 啟動時若在元件掃描範圍內找到這個類別，就會註冊對應的 Bean 定義。建立需要它的服務時，可以透過建構子注入：</p>
+<pre><code class="language-java">import org.springframework.stereotype.Service;
+
+@Service
+public class OrderService {
+    private final NotificationService notificationService;
+
+    public OrderService(NotificationService notificationService) {
+        this.notificationService = notificationService;
+    }
+
+    public void placeOrder() {
+        notificationService.send(&quot;訂單已成立&quot;);
+    }
+}
+</code></pre>
+<pre><code>@Service 標記類別
+       ↓
+Spring 掃描並註冊 Bean 定義
+       ↓
+Spring 建立 NotificationService Bean
+       ↓
+建立 OrderService 時，注入 NotificationService
+</code></pre>
+<p>除了 <code>@Service</code>，也可依用途使用 <code>@Component</code>、<code>@Repository</code>、<code>@Controller</code> 等註解。類別必須位於元件掃描範圍內；一般可放在主程式類別所在套件或其子套件中。</p>
+<h5 id="bean-spring">方式二：用 <code>@Bean</code> 告訴 Spring 如何建立</h5>
+<p>如果類別來自第三方，或建立物件時需要自行設定，可以在設定類別中宣告 <code>@Bean</code> 方法：</p>
+<pre><code class="language-java">import java.time.Clock;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+public class AppConfig {
+    @Bean
+    public Clock clock() {
+        return Clock.systemUTC();
+    }
+}
+</code></pre>
+<p>這表示請 Spring 使用該方法取得 <code>Clock</code> 物件，並將回傳值當成 Bean 管理。之後其他 Bean 可以透過建構子取得它：</p>
+<pre><code class="language-java">import java.time.Clock;
+import org.springframework.stereotype.Service;
+
+@Service
+public class TimeService {
+    private final Clock clock;
+
+    public TimeService(Clock clock) {
+        this.clock = clock; // Spring 注入 Clock Bean
+    }
+}
+</code></pre>
+<p>**簡單記法：**元件註解標記類別，讓 Spring 掃描並建立；<code>@Bean</code> 則是自己撰寫建立物件的方法，再把回傳值交由 Spring 管理。兩種方式都需要相關類別或設定被 Spring 載入。</p>
+<h4 id="section-2">生命週期與作用範圍</h4>
+<p>Bean 的典型生命週期包括<strong>建立物件、注入相依物件、初始化、供應用程式使用</strong>，以及在適當時機執行銷毀處理；實際過程也可能經過 Spring 的後置處理器。</p>
+<p>預設作用範圍是 <code>singleton</code>：同一個 Spring 容器中的同一個 Bean 定義通常共用一個實例，並非整個 JVM 保證只有一個實例。<code>prototype</code> 則會在每次向容器請求該 Bean 時建立新實例；容器不會自動管理 prototype Bean 的完整銷毀生命週期。</p>
+<p><strong>面試回答：</strong>「Bean 是由 Spring 容器管理的 Java 物件。Spring 根據 Bean 定義建立物件、注入相依關係並管理其生命週期；常見註冊方式是元件掃描和 <code>@Bean</code>。」</p>
+</div></details><div class="card-footer"><button class="done" aria-pressed="false" aria-label="Spring Bean 是什麼？如何建立與使用？：標記熟悉程度">標記為已熟悉</button></div></article>
+<article id="question-4"><details><summary><span class="number">04</span><span>Spring Boot 的啟動流程是什麼？</span></summary><div class="answer"><p>Spring Boot 的啟動流程可概括為：<strong>執行主程式、準備環境、建立並刷新 Spring 容器、執行啟動任務，最後進入就緒狀態</strong>。</p>
+<h4 id="section">啟動流程圖</h4>
+<pre><code>Java 執行 main() 方法
+          │
+          ▼
+SpringApplication.run(主程式類別, args)
+          │
+          ▼
+建立 SpringApplication，判斷應用程式類型
+          │
+          ▼
+準備 Environment
+載入設定來源、處理啟用的 Profile 與啟動參數
+          │
+          ▼
+建立並準備 ApplicationContext
+          │
+          ▼
+刷新 ApplicationContext
+ ├─ 處理設定類別與元件掃描
+ ├─ 根據條件套用自動設定
+ ├─ 建立 Bean、注入相依物件並執行初始化
+ └─ Web 應用程式在刷新過程中啟動嵌入式伺服器
+          │
+          ▼
+執行 ApplicationRunner / CommandLineRunner
+          │
+          ▼
+發布就緒事件，應用程式進入就緒狀態
+</code></pre>
+<p>這是便於理解的簡化流程；實際啟動過程還包含事件發布、後置處理器及其他擴充點。不同版本、應用類型及專案設定可能影響細節。</p>
+<h4 id="section-1">各階段說明</h4>
+<ol>
+<li>**執行主程式：**Java 從 <code>main</code> 方法開始，呼叫 <code>SpringApplication.run(...)</code> 啟動 Spring Boot。</li>
+<li>**準備環境：**建立 <code>Environment</code>，整合設定檔、環境變數、系統屬性和命令列參數等設定來源，並處理啟用的 Profile。</li>
+<li>**建立應用程式容器：**依應用類型建立對應的 <code>ApplicationContext</code>；它是管理 Spring Bean 的容器。</li>
+<li>**刷新容器：**處理主類別及其他設定類別，執行元件掃描和條件式自動設定，再依 Bean 定義建立所需物件、注入相依物件並執行初始化。啟用延遲初始化的 Bean 可能稍後才建立。</li>
+<li>**啟動伺服器：**對使用嵌入式伺服器的 Web 應用程式，伺服器在容器刷新期間啟動；非 Web 應用程式則不一定有這個步驟。</li>
+<li>**執行啟動任務：**容器刷新後，Spring Boot 呼叫已註冊的 <code>ApplicationRunner</code> 和 <code>CommandLineRunner</code>。</li>
+<li>**進入就緒狀態：**啟動任務完成後發布 <code>ApplicationReadyEvent</code>，表示應用程式已完成啟動準備。</li>
+</ol>
+<h4 id="section-2">主程式範例</h4>
+<pre><code class="language-java">import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class ShopApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(ShopApplication.class, args);
+    }
+}
+</code></pre>
+<p><strong>面試回答：</strong>「執行 <code>main</code> 後，Spring Boot 會準備環境並建立 Spring 容器；刷新容器時進行元件掃描、自動設定與 Bean 初始化，Web 應用程式也會啟動嵌入式伺服器。接著執行 Runner，完成後發布就緒事件。」</p>
+</div></details><div class="card-footer"><button class="done" aria-pressed="false" aria-label="Spring Boot 的啟動流程是什麼？：標記熟悉程度">標記為已熟悉</button></div></article>
+<article id="question-5"><details><summary><span class="number">05</span><span>@SpringBootApplication註解的目的是什麼？</span></summary><div class="answer"><p><code>@SpringBootApplication</code> 通常放在應用程式的主類別上，是一個組合註解。它的主要作用可以用以下三個註解理解：</p>
+<table style="border-collapse: collapse; width: 100%; color: #1f2937;">
+  <thead>
+    <tr>
+      <th style="background-color: #dbeafe; color: #173b69; padding: 10px; border: 1px solid #a9c3e3; text-align: left;">註解</th>
+      <th style="background-color: #dbeafe; color: #173b69; padding: 10px; border: 1px solid #a9c3e3; text-align: left;">作用</th>
+      <th style="background-color: #dbeafe; color: #173b69; padding: 10px; border: 1px solid #a9c3e3; text-align: left;">例子</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="background-color: #ffffff; color: #1f2937; padding: 10px; border: 1px solid #c8d9f0;"><code>@Configuration</code></td>
+      <td style="background-color: #ffffff; color: #1f2937; padding: 10px; border: 1px solid #c8d9f0;">標示這個類別提供 Spring 設定，可使用 <code>@Bean</code> 宣告由容器管理的物件。</td>
+      <td style="background-color: #ffffff; color: #1f2937; padding: 10px; border: 1px solid #c8d9f0;">宣告一個需要自訂設定的 Bean。</td>
+    </tr>
+    <tr>
+      <td style="background-color: #edf4ff; color: #1f2937; padding: 10px; border: 1px solid #c8d9f0;"><code>@EnableAutoConfiguration</code></td>
+      <td style="background-color: #edf4ff; color: #1f2937; padding: 10px; border: 1px solid #c8d9f0;">啟用 Spring Boot 自動設定，依相依套件、既有 Bean 和其他條件提供適合的預設設定。</td>
+      <td style="background-color: #edf4ff; color: #1f2937; padding: 10px; border: 1px solid #c8d9f0;">偵測到 Web 相關套件時，視條件設定 Web 功能。</td>
+    </tr>
+    <tr>
+      <td style="background-color: #ffffff; color: #1f2937; padding: 10px; border: 1px solid #c8d9f0;"><code>@ComponentScan</code></td>
+      <td style="background-color: #ffffff; color: #1f2937; padding: 10px; border: 1px solid #c8d9f0;">掃描指定套件中的 Spring 元件，並將符合條件的類別註冊為 Bean。</td>
+      <td style="background-color: #ffffff; color: #1f2937; padding: 10px; border: 1px solid #c8d9f0;">找到 <code>@Service</code>、<code>@Repository</code> 或 <code>@RestController</code> 標示的類別。</td>
+    </tr>
+  </tbody>
+</table>
+<p>實際上，<code>@SpringBootApplication</code> 透過 <code>@SpringBootConfiguration</code> 間接包含 <code>@Configuration</code>，並組合自動設定與元件掃描功能。</p>
+<pre><code class="language-java">package com.example.shop;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class ShopApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(ShopApplication.class, args);
+    }
+}
+</code></pre>
+<p>在這個例子中，Java 的入口點是 <code>main</code> 方法；<code>SpringApplication.run(...)</code> 啟動 Spring 應用程式。預設的元件掃描會從主類別所在的 <code>com.example.shop</code> 套件及其子套件開始，因此通常將主類別放在專案的根套件。套件外的元件不會因此自動被掃描到，需要調整掃描範圍或設定。</p>
+<pre><code>@SpringBootApplication
+   ├── 設定類別：提供 Bean 設定
+   ├── 自動設定：依條件設定常用功能
+   └── 元件掃描：找到並註冊應用程式元件
+</code></pre>
+<p>面試時可以簡述為：<strong>它結合設定、自動設定和元件掃描，搭配 <code>SpringApplication.run</code> 啟動 Spring Boot 應用程式。</strong></p>
+</div></details><div class="card-footer"><button class="done" aria-pressed="false" aria-label="@SpringBootApplication註解的目的是什麼？：標記熟悉程度">標記為已熟悉</button></div></article>
+<article id="question-6"><details><summary><span class="number">06</span><span>什麼是 Spring Boot Starter？</span></summary><div class="answer"><p>Spring Boot Starter是預設定相依套件的精選集合，可簡化 Spring Boot 應用程式中特定功能的設置和設定。它們提供必要的相依套件、合理的預設設定和自動設定。</p>
+<p>例如，spring-boot-starter-web starter 包含對 Web 相關庫的相依套件，並提供用於處理 Web 請求的預設設定。Starters 簡化了相依關係管理，並確保所需的組件無縫協作。</p>
+<p>通過在專案中加入入門程序，您可以避免手動設定，從而節省時間和精力，並獲得 Spring Boot 慣例優先的應用程式開發方法的好處。</p>
+<h4 id="web-starter">圖解：以 Web Starter 為例</h4>
+<p>可以把 Starter 想成一份「相依套件清單」：你只要選擇需要的功能，建置工具就會一起引入相關套件。</p>
+<pre><code>你想建立 Web API
+       │
+       ▼
+加入 spring-boot-starter-web
+       │
+       ▼
+Maven / Gradle 引入相關相依套件
+       ├── Spring MVC：處理 HTTP 請求
+       ├── Jackson：處理 JSON
+       └── 嵌入式 Tomcat：執行 Web 應用程式
+       │
+       ▼
+Spring Boot 自動設定依據現有套件與設定建立適當的元件
+       │
+       ▼
+你可以專注撰寫 Controller 和業務邏輯
+</code></pre>
+<p>**兩者的分工：**Starter 負責引入常用的相依套件；自動設定則根據類別路徑、現有 Bean 和設定條件來設定應用程式。自動設定屬於 Spring Boot 的機制，並非 Starter 本身執行的動作。</p>
+<p>例如，在 Maven 的 <code>pom.xml</code> 中加入：</p>
+<pre><code class="language-xml">&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-web&lt;/artifactId&gt;
+&lt;/dependency&gt;
+</code></pre>
+<p>如果專案使用 Spring Boot 的依賴管理，通常不需要替這個 Starter 單獨指定版本。具體包含哪些套件會隨 Spring Boot 版本與專案設定而有所不同。</p>
+<h4 id="spring-boot-starter">常用的 Spring Boot Starter 範例</h4>
+<p>以下是一些常用的 Spring Boot Starter範例：</p>
+<ul>
+<li><p>**spring-boot-starter-web：**此Starter用於使用 Spring MVC 開發 Web 應用程式。它包括用於處理 HTTP 請求、管理 Web 會話和提供靜態資源的相依套件。</p>
+</li>
+<li><p>**spring-boot-starter-data-jpa：**此Starter支援使用 Java 持久性 API （JPA） 和 Hibernate 作為預設實現進行資料存取。它包括資料庫連接、實體管理和事務管理的相依關係。</p>
+</li>
+<li><p>**spring-boot-starter-security：**此Starter用於向 Spring Boot 應用程式添加安全功能。它包括身份驗證、授權和安全通信的相依套件。</p>
+</li>
+<li><p>**spring-boot-starter-test：**此Starter用於在 Spring Boot 應用程式中編寫單元測試和整合測試。它包括用於測試 JUnit、Mockito 和 Spring Test 等框架的相依套件。</p>
+</li>
+<li><p>**spring-boot-starter-actuator：**此Starter添加了生產就緒功能來監視和管理應用程式。它包括用於執行狀況檢查、指標、日誌記錄等的端點。</p>
+</li>
+<li><p>**spring-boot-starter-data-redis：**此Starter用於處理記憶體中資料儲存 Redis。它包括用於連接到 Redis 伺服器和執行資料操作的相依關係。</p>
+</li>
+<li><p>**spring-boot-starter-amqp：**此Starter支援使用高級訊息佇列協議 （AMQP） 進行訊息傳遞。它包括訊息傳遞組件（如 RabbitMQ）的相依套件。</p>
+</li>
+<li><p>**spring-boot-starter-mail：**此Starter用於在Spring Boot應用程式中發送電子郵件。它包括與電子郵件相關的功能的相依關係。</p>
+</li>
+<li><p>**spring-boot-starter-cache：**此Starter支援在 Spring Boot 應用程式中快取資料。它包括對 Ehcache 和 Redis 等快取框架的相依套件。</p>
+</li>
+<li><p>**spring-boot-starter-oauth2-client：**此Starter用於在 Spring Boot 應用程式中實現 OAuth 2.0 客戶端功能。它包括用於與 OAuth 2.0 授權伺服器交互的相依套件。 完整清單請參閱 <a href="https://docs.spring.io/spring-boot/reference/using/build-systems.html#using.build-systems.starters">Spring Boot Starters 官方文件</a>。</p>
+</li>
+</ul>
+</div></details><div class="card-footer"><button class="done" aria-pressed="false" aria-label="什麼是 Spring Boot Starter？：標記熟悉程度">標記為已熟悉</button></div></article>
+<article id="question-7"><details><summary><span class="number">07</span><span>Spring Boot 使用的預設嵌入式伺服器是什麼？</span></summary><div class="answer"><p>Spring Boot 使用的預設嵌入式伺服器是 Apache Tomcat。Spring Boot 將 Tomcat 作為相依套件包含在內，並在使用 spring-boot-starter-web starter 或任何其他與 Web 相關的Starter時自動將其設定為預設嵌入式伺服器。</p>
+</div></details><div class="card-footer"><button class="done" aria-pressed="false" aria-label="Spring Boot 使用的預設嵌入式伺服器是什麼？：標記熟悉程度">標記為已熟悉</button></div></article>
+<article id="question-8"><details><summary><span class="number">08</span><span>如何在 Spring Boot 應用程式中設定屬性？</span></summary><div class="answer"><p>在 Spring Boot 應用程式中，可以使用各種方法設定屬性。以下是常用的方法：</p>
+<p>application.properties 或 application.yml 檔案：Spring Boot 允許您在 application.properties 檔案（對於鍵值格式的屬性）或 application.yml 檔案（對於 YAML 格式的屬性）中定義設定屬性。</p>
+<ul>
+<li>**命令列參數：**Spring Boot 支援使用命令列參數設定屬性。在執行應用程式時，可以將屬性作為命令列參數以該格式傳遞。例如：<code>java -jar myapp.jar --server.port=8080</code>。</li>
+<li>**環境變數：**Spring Boot 可以從環境變數中讀取屬性。您可以使用屬性名稱和值定義環境變數，Spring Boot 會自動將它們映射到相應的屬性。</li>
+<li>**系統屬性：**Spring Boot 還支援使用系統屬性設定屬性。可以在執行應用程式時使用標誌將系統屬性傳遞給應用程式。例如：<code>java -Dserver.port=8080 -jar myapp.jar</code>。</li>
+<li>**@ConfigurationProperties註解：**Spring Boot 提供了@ConfigurationPropertiesannotation，它允許您將外部屬性直接綁定到 Java 物件。您可以定義一個用 @ConfigurationProperties 批注的設定類，並指定要綁定的屬性的前綴。Spring Boot 會自動將屬性映射到設定類的相應欄位。</li>
+</ul>
+</div></details><div class="card-footer"><button class="done" aria-pressed="false" aria-label="如何在 Spring Boot 應用程式中設定屬性？：標記熟悉程度">標記為已熟悉</button></div></article>
+<article id="question-9"><details><summary><span class="number">09</span><span>Spring Boot 中常用的註解有哪些？</span></summary><div class="answer"><p>以下是一些常用的 Spring Boot 註解：</p>
+<ul>
+<li>**@SpringBootApplication：**此註解用於標記 Spring Boot 應用程式的主類。它結合了三個註解：@Configuration、@EnableAutoConfiguration 和 @ComponentScan。它支援在應用程式中進行自動設定和組件掃描。</li>
+<li>**@RestController：**此註解用於指示類是 RESTful 控制器。它結合了@Controller和@ResponseBody註解。它簡化了 RESTful Web 服務的開發，無需用 @ResponseBody 註解每個方法。</li>
+<li>**@RequestMapping：**此註解用於將 HTTP 請求映射到特定的處理程序方法。它可以在類級別應用，為類中的所有方法指定基 URL，也可以在方法級別應用，為特定處理程序方法定義 URL 和 HTTP 方法。</li>
+<li>**@Autowired：**此註解用於自動將相依套件連接到 Spring 管理的 Bean 中。它允許 Spring 自動發現並注入所需的 bean，而無需顯式 bean 設定。</li>
+<li>**@Value：**此註解用於將屬性檔案或環境變數中的值注入 Spring Beans。它可用於注入簡單的值，如字符串或數字，以及複雜的物件。</li>
+<li>**@Configuration：**此註解用於指示類為 Spring 應用程式上下文提供設定。它通常與 @Bean 結合使用，以定義 Bean 和其他設定元素。</li>
+<li>**@ComponentScan：**此註解用於指定要掃描 Spring 組件（如控制器、服務和儲存庫）的基本包。它允許 Spring 在應用程式上下文中自動發現和註冊這些組件。</li>
+<li>**@EnableAutoConfiguration：**此註解啟用了 Spring Boot 的自動設定機制，該機制會根據相依關係和類別路徑自動設定各種組件和 bean。</li>
+<li>**@Conditional：**此註解用於根據特定條件有條件地啟用或禁用 Bean 和設定。它允許您根據特定條件或環境設置自訂應用程式的行為。</li>
+</ul>
+</div></details><div class="card-footer"><button class="done" aria-pressed="false" aria-label="Spring Boot 中常用的註解有哪些？：標記熟悉程度">標記為已熟悉</button></div></article>
+<article id="question-10"><details><summary><span class="number">10</span><span>什麼是跨網域問題？原理與解決方式是什麼？</span></summary><div class="answer"><p><strong>跨網域問題</strong>通常指瀏覽器網頁以 JavaScript 呼叫不同來源的 API 時，因伺服器未回傳符合條件的 CORS 標頭，導致瀏覽器不允許程式讀取回應。</p>
+<h4 id="cors">原理：同源政策與 CORS</h4>
+<p>瀏覽器以<strong>協定、網域和埠號</strong>判斷來源；其中任一不同，就是跨來源。例如：</p>
+<pre><code>前端：https://app.example.com
+ API：https://api.example.com
+                  ↑ 網域不同，因此是跨來源
+</code></pre>
+<p>瀏覽器的<strong>同源政策</strong>限制網頁讀取其他來源的資源，以降低惡意網站讀取使用者資料的風險。CORS（跨來源資源共用）則是一套透過 HTTP 標頭讓伺服器告知瀏覽器「哪些來源可以讀取回應」的機制。</p>
+<pre><code>瀏覽器 ──請求（Origin: https://app.example.com）──&gt; API 伺服器
+瀏覽器 &lt;─回應（Access-Control-Allow-Origin: https://app.example.com）── API 伺服器
+       └─ 瀏覽器檢查標頭，符合條件後才讓前端程式讀取回應
+</code></pre>
+<p>某些請求（例如使用 <code>Authorization</code> 標頭或 JSON 的 <code>POST</code>）會先由瀏覽器送出 <code>OPTIONS</code> <strong>預檢請求</strong>，詢問伺服器是否允許該來源、方法與標頭；預檢通過後才送出實際請求。其他符合條件的簡單請求不會先預檢，但瀏覽器仍會檢查回應的 CORS 標頭。CORS 限制主要由瀏覽器執行，不代表伺服器間的請求也會受到相同限制。</p>
+<h4 id="spring-boot-cors">解決方式一：在 Spring Boot 後端設定 CORS</h4>
+<p>後端允許可信任的前端來源、HTTP 方法及標頭，例如使用 Spring MVC 的全域設定：</p>
+<pre><code class="language-java">import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.config.annotation.CorsRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+@Configuration
+public class CorsConfig {
+    @Bean
+    WebMvcConfigurer corsConfigurer() {
+        return new WebMvcConfigurer() {
+            @Override
+            public void addCorsMappings(CorsRegistry registry) {
+                registry.addMapping(&quot;/api/**&quot;)
+                    .allowedOrigins(&quot;https://app.example.com&quot;)
+                    .allowedMethods(&quot;GET&quot;, &quot;POST&quot;, &quot;PUT&quot;, &quot;DELETE&quot;)
+                    .allowedHeaders(&quot;Content-Type&quot;, &quot;Authorization&quot;);
+            }
+        };
+    }
+}
+</code></pre>
+<p>將網址替換為實際的前端來源；也可以用 <code>@CrossOrigin</code> 針對特定控制器或方法設定。若使用 Spring Security，還需要在 Security 設定中啟用 CORS 整合，讓預檢請求能通過安全過濾流程。</p>
+<p>若請求需要跨來源攜帶 Cookie，前端需設定 <code>credentials: &quot;include&quot;</code>，後端需設定 <code>allowCredentials(true)</code> 並指定明確的允許來源，不能使用 <code>*</code>；Cookie 本身也須符合 <code>SameSite</code>、<code>Secure</code> 等瀏覽器規則。</p>
+<h4 id="section">解決方式二：使用反向代理</h4>
+<p>將前端與 API 對瀏覽器提供在同一來源下，例如前端呼叫 <code>/api/orders</code>，由 Nginx 或開發伺服器轉發到後端。瀏覽器看到的是同來源請求，因此不會遇到該請求的跨來源限制。</p>
+<pre><code>瀏覽器 ──&gt; https://example.com/api/orders ──&gt; 反向代理 ──&gt; 後端 API
+</code></pre>
+<p>開發環境的代理只影響開發環境；正式環境仍須部署相應代理，或由後端設定 CORS。CORS 也不是身分驗證或授權機制，API 仍需要自行驗證使用者與權限。</p>
+</div></details><div class="card-footer"><button class="done" aria-pressed="false" aria-label="什麼是跨網域問題？原理與解決方式是什麼？：標記熟悉程度">標記為已熟悉</button></div></article>
+<article id="question-11"><details><summary><span class="number">11</span><span>什麼是高併發？Spring Boot 如何處理高併發？</span></summary><div class="answer"><p><strong>併發</strong>是指系統在同一段時間內處理多個任務；任務可能交錯執行，也可能在多個 CPU 核心上同時執行。<strong>高併發</strong>則是同一時段湧入的請求量，對系統處理能力造成較大壓力。它沒有固定的數字門檻：相同流量對簡單查詢與複雜付款交易的負荷可能差很多。</p>
+<p>例如，演唱會開賣時，短時間內大量使用者同時查詢剩餘票券並提交訂單。如果請求超過應用程式、資料庫或外部服務的處理能力，等待時間可能增加，甚至出現逾時或錯誤。</p>
+<h4 id="section">如何衡量？</h4>
+<ul>
+<li>**吞吐量：**每秒處理多少請求，常以 RPS 或 QPS 表示。QPS 通常指查詢數，RPS 指請求數，實際統計口徑要先確認。</li>
+<li>**並發量：**同一時間仍在處理中的請求或任務數；它不等同於每秒請求數。</li>
+<li>**延遲：**請求從送出到收到回應所需的時間；除了平均值，也要看 P95、P99 等較慢請求的延遲。</li>
+<li>**錯誤率與資源使用：**觀察逾時、失敗率，以及 CPU、記憶體、執行緒、連線池與資料庫負載。</li>
+</ul>
+<p>例如，一個服務平均每秒接收 100 個請求，每個請求平均處理 0.2 秒，在穩定狀態下平均約有 <code>100 × 0.2 = 20</code> 個請求正在處理。這是平均估算，瞬間尖峰可能更高。</p>
+<h4 id="rps-qps">RPS 和 QPS 是什麼？</h4>
+<ul>
+<li><strong>RPS（Requests Per Second）</strong>：每秒請求數，衡量系統每秒收到或處理多少個請求；報表應註明統計的是收到、完成，還是成功的請求。</li>
+<li><strong>QPS（Queries Per Second）</strong>：每秒查詢數，衡量某個服務或資料庫每秒處理多少次查詢。不同系統對「查詢」的定義可能不同，應確認監控工具的統計口徑。</li>
+</ul>
+<p>例如，訂單 API 在 10 秒內完成 1,000 個請求，平均吞吐量是 <code>1,000 ÷ 10 = 100 RPS</code>。假設每個請求平均執行 3 次資料庫查詢，則該期間約有 3,000 次查詢，平均為 <code>300 QPS</code>。這只是平均值，實際尖峰可能更高，也要考慮其他服務對資料庫的查詢。</p>
+<p>RPS 與 QPS 衡量的是<strong>一段時間內的處理速率</strong>；並發量則是<strong>某個時間點仍在處理中的請求數</strong>。處理速度變慢時，即使每秒請求數不變，累積的並發請求也可能增加。</p>
+<h4 id="section-1">案例：熱門活動搶票</h4>
+<pre><code>大量使用者
+    │
+    ▼
+負載平衡器 ──&gt; 多個 Spring Boot 應用程式實例
+                         │
+             ┌───────────┼───────────┐
+             ▼           ▼           ▼
+          快取讀取     訂單資料庫   訊息佇列
+                                      │
+                                      ▼
+                                背景工作者處理通知
+</code></pre>
+<p>每個元件都可能成為瓶頸，因此應先透過監控與壓力測試找到限制，再選擇適合的做法：</p>
+<ol>
+<li><p>**優化程式與資料庫：**檢查慢查詢、索引、N+1 查詢及交易時間，減少不必要的外部呼叫；避免先擴充伺服器卻忽略真正瓶頸。</p>
+</li>
+<li><p>**使用快取：**把適合快取的熱門活動資訊或剩餘票數查詢放入 Redis 等快取，減少資料庫讀取。需規劃過期時間與資料更新方式；快取中的數量不應單獨作為最終扣票依據。</p>
+</li>
+<li><p>**保護庫存一致性：**多位使用者可能同時搶最後一張票，可在資料庫交易中使用條件更新，確保只有庫存足夠時才扣減：</p>
+</li>
+</ol>
+<pre><code class="language-sql">UPDATE tickets
+SET remaining = remaining - 1
+WHERE event_id = 123 AND remaining &gt; 0;
+</code></pre>
+<p>應用程式必須檢查受影響的列數：更新一列表示扣減成功，零列表示沒有符合條件的庫存。建立訂單與扣減庫存還需依業務需求放在適當的交易中，並處理付款失敗、取消與庫存歸還。</p>
+<ol start="4">
+<li><p>**非同步處理：**訂單確認後，可透過訊息佇列交給背景工作者傳送通知，縮短使用者等待時間。應設計重試與冪等性，避免重複消費造成重複操作；訂單與訊息的一致性也需要可靠機制，例如 transactional outbox。</p>
+</li>
+<li><p>**水平擴充與負載平衡：**部署多個應用程式實例分攤流量，並將工作階段等狀態妥善外部化；同時確認資料庫與下游服務也承受得住增加的流量。</p>
+</li>
+<li><p>**限流、排隊與降載：**在系統負載過高時限制請求數、提供候位或暫時拒絕部分請求，避免服務全面失效；可搭配逾時、有限重試及熔斷保護下游。</p>
+</li>
+<li><p>**調整資源與持續觀測：**依壓力測試結果調整 Web 執行緒、資料庫連線池等資源，並監控延遲、錯誤率和佇列長度。連線池不是越大越好，仍受資料庫承載能力限制。</p>
+</li>
+</ol>
+<h4 id="section-2">搶票應該用悲觀鎖還是樂觀鎖？</h4>
+<p>要看衝突頻率、交易複雜度，以及系統能否接受等待或重試，不能只因為併發高就決定使用哪一種鎖。</p>
+<ul>
+<li>**樂觀鎖：**更新時檢查版本號；若版本已變，代表發生衝突，操作需失敗或依需求重試。適合衝突較少的情況，但衝突頻繁時可能產生大量失敗與重試。</li>
+<li>**悲觀鎖：**例如在交易中使用 <code>SELECT ... FOR UPDATE</code> 鎖住資料，再進行判斷與更新。適合需要保護多步讀寫的情況，但請求可能排隊等待；交易過長會降低吞吐量，也可能發生死鎖。</li>
+</ul>
+<p>前面範例的<strong>條件更新</strong>適合簡單扣減庫存：將「庫存大於零」與扣減寫在同一個 <code>UPDATE</code> 中，再檢查受影響列數。資料庫仍會進行必要的鎖定與並發控制，因此它並非完全無鎖。</p>
+<p>搶票尖峰對同一筆庫存的競爭通常很激烈，版本號樂觀鎖可能反覆衝突；悲觀鎖則可能使大量請求等待。簡單扣票可先考慮條件更新；若交易需要保護更複雜的判斷，再評估悲觀鎖，並搭配限流或排隊，最後透過壓力測試驗證。</p>
+<p><strong>面試回答：</strong>「高併發是大量請求在同一時段進入系統，是否算高取決於處理能力和業務需求。我會先以吞吐量、延遲、錯誤率及資源使用找出瓶頸，再針對查詢、快取、資料一致性、非同步處理、擴充和限流做設計，最後透過壓力測試驗證。」</p>
+</div></details><div class="card-footer"><button class="done" aria-pressed="false" aria-label="什麼是高併發？Spring Boot 如何處理高併發？：標記熟悉程度">標記為已熟悉</button></div></article></section><p id="empty" hidden>沒有符合的問題，試著更換關鍵字或篩選條件。</p></main>
+<footer>內容來源：java_spring_boot_qa.md。學習標記僅儲存在目前瀏覽器；無須登入，可離線使用。<span id="storage-note"></span></footer>
+<script>
+const cards=[...document.querySelectorAll('article')];const search=document.querySelector('#search');const filter=document.querySelector('#filter');const key='spring-boot-qa-progress-v1';let done=new Set();try{const saved=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(saved))done=new Set(saved)}catch(e){document.querySelector('#storage-note').textContent=' 此瀏覽器無法讀取已儲存的進度。'}
+function update(){const query=search.value.trim().toLocaleLowerCase();let visible=0;for(const card of cards){const learned=done.has(card.id);card.querySelector('.done').setAttribute('aria-pressed',String(learned));card.querySelector('.done').textContent=learned?'✓ 已熟悉':'標記為已熟悉';card.hidden=!(card.dataset.search.includes(query)&&(filter.value==='all'||(filter.value==='done'?learned:!learned)));if(!card.hidden)visible++}const learned=cards.filter(c=>done.has(c.id)).length;document.querySelector('#count').textContent=`顯示 ${visible} / ${cards.length} 題 · 已熟悉 ${learned} 題`;document.querySelector('#empty').hidden=visible>0;document.querySelector('.progress span').style.width=(learned/cards.length*100)+'%';document.querySelector('.progress').setAttribute('aria-valuemax',cards.length);document.querySelector('.progress').setAttribute('aria-valuenow',learned)}
+for(const card of cards){card.dataset.search=card.textContent.toLocaleLowerCase();card.querySelector('.done').addEventListener('click',()=>{if(done.has(card.id))done.delete(card.id);else done.add(card.id);try{localStorage.setItem(key,JSON.stringify([...done]))}catch(e){document.querySelector('#storage-note').textContent=' 此瀏覽器不允許儲存，標記僅保留於本次開啟期間。'}update()})}search.addEventListener('input',update);filter.addEventListener('change',update);document.querySelector('#expand').onclick=()=>{for(const card of cards)if(!card.hidden)card.querySelector('details').open=true};document.querySelector('#collapse').onclick=()=>{for(const card of cards)card.querySelector('details').open=false};document.querySelector('#random').onclick=()=>{const visible=cards.filter(c=>!c.hidden);if(!visible.length)return;for(const card of cards)card.querySelector('details').open=false;const picked=visible[Math.floor(Math.random()*visible.length)];picked.scrollIntoView({behavior:'smooth',block:'center'});picked.querySelector('summary').focus({preventScroll:true})};update();
+</script></body></html>

@@ -14,3 +14,146 @@
     margin-top: .75rem;
 }
 .event-search-options button { margin: 0; }
+
+/* relative 讓絕對定位的建議面板以關鍵字欄位為基準；min-width: 0 允許窄畫面縮小。 */
+.event-keyword-field { position: relative; min-width: 0; }
+.event-keyword-field > label { margin-bottom: .25rem; }
+.event-keyword-field small { display: block; margin-top: .25rem; color: #575f54; }
+/* 面板沿用森林綠與羊皮紙配色；寬度跟隨搜尋框，手機也限制在視窗內。
+   absolute 不推動表單；超出高度時在面板內捲動，保留原本搜尋操作。 */
+.event-suggestions {
+    position: absolute;
+    top: calc(100% + .5rem);
+    left: 0;
+    z-index: 10;
+    width: 100%;
+    max-width: calc(100vw - 3rem);
+    max-height: min(30rem, 65vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #b7bea9 #f5f1e7;
+    padding: .5rem;
+    color: var(--forest, #20362b);
+    background: #fffdf7;
+    border: 1px solid #c9c3ae;
+    border-radius: 16px;
+    box-shadow: 0 16px 36px -12px #14271f40, 0 3px 10px #14271f12;
+}
+.event-suggestions[hidden] { display: none; }
+
+/* 結果筆數使用次要字級，固定的分類標題讓使用者容易辨認這是搜尋建議。 */
+.event-suggestions > p {
+    margin: 0 .35rem .3rem;
+    padding: .55rem .4rem .7rem;
+    border-bottom: 1px solid #e6e1d3;
+    color: #667061;
+    font-size: .8rem;
+    line-height: 1.6;
+    font-weight: 400;
+}
+.event-suggestions > p::before {
+    content: "搜尋建議";
+    display: block;
+    margin-bottom: .15rem;
+    color: var(--forest, #20362b);
+    font-size: .9rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+}
+.event-suggestions ul { list-style: none; margin: 0; padding: 0; }
+.event-suggestions li + li { border-top: 1px solid #eee9df; }
+
+/* 小圖示、名稱、補充資訊與箭頭對齊；名稱最多兩行，完整內容仍保留在連結 title。 */
+.event-suggestions li a {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr) .75rem;
+    column-gap: .7rem;
+    row-gap: .15rem;
+    align-items: center;
+    min-height: 4.25rem;
+    margin: .2rem 0;
+    padding: .7rem .65rem;
+    border-radius: 10px;
+    color: var(--forest, #20362b);
+    text-decoration: none;
+    transition: background-color .15s ease, box-shadow .15s ease;
+}
+.event-suggestions li a::before {
+    content: "";
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid #e2e5d8;
+    border-radius: 10px;
+    background: #f0f2e8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2358664e' stroke-width='1.7' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m16 16 4 4'/%3E%3C/svg%3E") center / 18px no-repeat;
+}
+.event-suggestions li a::after {
+    content: "›";
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    color: #7b876e;
+    font-size: 1.4rem;
+    font-weight: 400;
+}
+.suggestion-title {
+    grid-column: 2;
+    min-width: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    font-size: .97rem;
+    font-weight: 650;
+    line-height: 1.5;
+}
+.suggestion-detail {
+    grid-column: 2;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: #68705f;
+    font-size: .8rem;
+    font-weight: 400;
+    line-height: 1.6;
+}
+.event-suggestions li a:hover { background: #f0f2e7; }
+.event-suggestions li a:focus-visible {
+    background: #edf1e2;
+    outline: 2px solid #62764e;
+    outline-offset: -2px;
+}
+
+/* 公開頁與其他頁的「查看全部」共用明確的按鈕外觀與鍵盤焦點提示。 */
+#event-suggestion-all, .search-suggestion-all {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    margin-top: .45rem;
+    padding: .7rem .9rem;
+    border: 1px solid #dce2cf;
+    border-radius: 10px;
+    background: #edf1e3;
+    color: var(--forest, #20362b);
+    font-size: .9rem;
+    font-weight: 650;
+    text-decoration: none;
+}
+#event-suggestion-all::after, .search-suggestion-all::after { content: "→"; }
+#event-suggestion-all:hover, .search-suggestion-all:hover { background: #e1e8d3; }
+#event-suggestion-all:focus-visible, .search-suggestion-all:focus-visible {
+    outline: 2px solid #62764e;
+    outline-offset: -2px;
+}
+/* display: flex 不可覆蓋 hidden，無結果時不顯示查看全部。 */
+#event-suggestion-all[hidden], .search-suggestion-all[hidden] { display: none; }
+@media (max-width: 480px) {
+    .event-suggestions { border-radius: 12px; }
+    .event-suggestions li a { column-gap: .5rem; padding-inline: .45rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .event-suggestions li a { transition: none; }
+}

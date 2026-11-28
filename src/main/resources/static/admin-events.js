@@ -519,12 +519,41 @@ async function applySearch() {
         setBusy(false);
     }
 }
+// 使用管理員請求，建議包含主持人與非公開活動，但不擴大原本的權限範圍。
+const adminEventSuggestions = DndSearchSuggestions.attach({
+    form: searchForm,
+    input: searchForm.elements.keyword,
+    enabled: () => !busy,
+    parameters() {
+        const params = new URLSearchParams({ keyword: searchForm.elements.keyword.value.trim() });
+        if (searchForm.elements.editableOnly.checked) params.set("editableOnly", "true");
+        return params;
+    },
+    async load(params, signal) {
+        const response = await DndAdmin.request("/admin/events/page?" + params, { signal, cache: "no-store" });
+        if (!response.ok) throw new Error("無法取得活動建議");
+        const data = await response.json();
+        return { total: data.totalEvents, items: data.events.map(event => ({
+            label: event.title + " · " + event.location + " · " + event.hostName,
+            title: event.title,
+            detail: event.location + " · 主持人：" + event.hostName,
+            select() {
+                if (busy) return;
+                searchForm.elements.keyword.value = event.title;
+                applySearch();
+            }
+        })) };
+    },
+    onAll: applySearch
+});
+
 searchForm.addEventListener("submit", event => {
     event.preventDefault();
     applySearch();
 });
 searchForm.elements.editableOnly.addEventListener("change", applySearch);
 document.getElementById("clear-admin-event-search").addEventListener("click", () => {
+    adminEventSuggestions.close();
     searchForm.reset();
     applySearch();
 });

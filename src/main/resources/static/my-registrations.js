@@ -13,14 +13,19 @@ let keyword = "";
 let cancelableOnly = false;
 let busy = false;
 
+// 只搜尋 /registration 已授權回傳的個人紀錄，不呼叫公開活動 API 取得其他活動。
+// 建議與正式列表共用此方法，先篩選完整清單再分頁，取消資格也使用既有 canCancel。
+function matchingRegistrations(searchKeyword, onlyCancelable) {
+    const groups = DndKeywordSearch.groups(searchKeyword);
+    return registrations.filter(registration => {
+        if (onlyCancelable && !registration.canCancel) return false;
+        return DndKeywordSearch.matches([registration.eventTitle, registration.location], groups);
+    });
+}
+
 function renderRegistrations(page = currentPage) {
     // 先篩選完整清單，再切出目前這一頁的資料。
-    const matches = registrations.filter(registration => {
-        if (cancelableOnly && !registration.canCancel) return false;
-        return !keyword
-            || (registration.eventTitle || "").toLowerCase().includes(keyword)
-            || (registration.location || "").toLowerCase().includes(keyword);
-    });
+    const matches = matchingRegistrations(keyword, cancelableOnly);
     const totalPages = Math.max(1, Math.ceil(matches.length / pageSize));
     // 取消最後一頁的最後一筆後，回到仍有結果的頁面。
     currentPage = Math.min(Math.max(1, page), totalPages);
@@ -52,12 +57,35 @@ function applySearch() {
     renderRegistrations(1);
 }
 
+const registrationSuggestions = DndSearchSuggestions.attach({
+    form: searchForm,
+    input: searchForm.elements.keyword,
+    enabled: () => !busy && !searchForm.hidden,
+    parameters: () => ({ keyword: searchForm.elements.keyword.value.trim(),
+        cancelableOnly: searchForm.elements.cancelableOnly.checked }),
+    async load(params) {
+        const matches = matchingRegistrations(params.keyword, params.cancelableOnly);
+        return { total: matches.length, items: matches.slice(0, 6).map(registration => ({
+            label: registration.eventTitle + " · " + registration.location,
+            title: registration.eventTitle,
+            detail: registration.location,
+            select() {
+                if (busy) return;
+                searchForm.elements.keyword.value = registration.eventTitle;
+                applySearch();
+            }
+        })) };
+    },
+    onAll: applySearch
+});
+
 searchForm.addEventListener("submit", event => {
     event.preventDefault();
     applySearch();
 });
 searchForm.elements.cancelableOnly.addEventListener("change", applySearch);
 document.getElementById("clear-registration-search").addEventListener("click", () => {
+    registrationSuggestions.close();
     searchForm.reset();
     applySearch();
 });
@@ -122,10 +150,13 @@ async function loadRegistrations() {
     await DndAuth.ready;
     if (requireLogin()) return;
     retry.hidden = true;
+    registrationSuggestions.close();
     searchForm.hidden = pagination.hidden = true;
     list.replaceChildren();
     message.textContent = "報名紀錄載入中……";
     try {
+        // 詞彙由後端提供；載入失敗顯示原頁重試，不悄悄改用不同的同義詞規則。
+        await DndKeywordSearch.ready();
         const response = await DndAuth.request("/registration");
         if (response.status === 401) { requireLogin(); return; }
         if (!response.ok) {

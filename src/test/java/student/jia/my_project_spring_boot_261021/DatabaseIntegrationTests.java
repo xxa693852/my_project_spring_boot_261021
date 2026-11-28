@@ -361,6 +361,102 @@ class DatabaseIntegrationTests {
     }
 
     @Test
+    void adminEventSearchUsesAllWordsAcrossFieldsAndKnownSpellings() throws Exception {
+        Member admin = createMember();
+        admin.setRole("ADMIN");
+        members.saveAndFlush(admin);
+        AdminTestSession adminSession = new AdminTestSession(mvc, admin, PASSWORD);
+        String unique = "Admin" + UUID.randomUUID();
+        Event mine = createEvent(admin.getId(), 2);
+        mine.setTitle("失落的礦坑 蕃茄");
+        mine.setHostName(unique);
+        mine.setHiddenFromPublicList(true);
+        Event cancelled = createEvent(admin.getId(), 2);
+        cancelled.setTitle("失落的礦坑 蕃茄");
+        cancelled.setHostName(unique);
+        cancelled.setStatus("CANCELLED");
+        reloadFromDatabase();
+        mvc.perform(get("/admin/events/page").param("keyword", unique + " 礦坑　番茄 失落").with(adminSession))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalEvents").value(2));
+        mvc.perform(get("/admin/events/page").param("keyword", unique + " 失落 礦坑")
+                        .param("editableOnly", "true").with(adminSession))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalEvents").value(1))
+                .andExpect(jsonPath("$.events[0].id").value(mine.getId().intValue()));
+        mvc.perform(get("/admin/events/page").param("keyword", unique + " 不存在").with(adminSession))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalEvents").value(0));
+        mvc.perform(get("/events/search-synonyms"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[2][0]").value("番茄"));
+        mvc.perform(get("/events/page").param("q", unique + " 失落"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalEvents").value(0));
+    }
+
+    @Test
+    void adminMemberSearchSplitsAcrossIdentityFieldsWithoutActivitySynonyms() throws Exception {
+        Member admin = createMember();
+        admin.setRole("ADMIN");
+        members.saveAndFlush(admin);
+        Member player = createMember();
+        String unique = "identity" + UUID.randomUUID();
+        player.setAccount(unique);
+        player.setName("番茄 桌遊");
+        player.setEmail(unique + "@example.test");
+        members.saveAndFlush(player);
+        AdminTestSession adminSession = new AdminTestSession(mvc, admin, PASSWORD);
+        mvc.perform(get("/admin/members").param("query", "番茄　" + unique.toUpperCase(java.util.Locale.ROOT))
+                        .with(adminSession))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(player.getId().intValue()))
+                .andExpect(jsonPath("$.items[0].password").doesNotExist());
+        for (String word : List.of("蕃茄", "桌上遊戲", "不存在", "%", "_", "!")) {
+            mvc.perform(get("/admin/members").param("query", unique + " " + word).with(adminSession))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
+        }
+        mvc.perform(get("/admin/members").param("query", "字".repeat(255)).with(adminSession))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/admin/members").param("query", unique))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/admin/members").param("query", unique)
+                        .header("Authorization", bearer(login(player))))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void publicSearchSplitsWordsAndExpandsKnownSpellings() throws Exception {
+        // 真實 MySQL 查詢整合測試，沿用類別的測試交易回滾；唯一文字避免混入其他測試資料。
+        Member owner = createMember();
+        String unique = "Search" + UUID.randomUUID();
+        Event mine = createEvent(owner.getId(), 2);
+        // 名稱與地點分別放不同詞，驗證 AND 條件可跨兩個搜尋欄位成立。
+        mine.setTitle("失落的礦坑2 蕃茄 DND");
+        mine.setLocation(unique + " 桌上遊戲");
+        Event dragon = createEvent(owner.getId(), 2);
+        dragon.setTitle("失落龍穴");
+        dragon.setLocation(unique);
+        Event hidden = createEvent(owner.getId(), 2);
+        hidden.setTitle("失落的礦坑 蕃茄");
+        hidden.setLocation(unique);
+        hidden.setHiddenFromPublicList(true);
+        reloadFromDatabase();
+
+        mvc.perform(get("/events/page").param("q", unique + " 失落"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalEvents").value(2));
+        // 半形／全形空白、詞序與同義寫法都應命中礦坑活動；隱藏的同名活動不可混入。
+        for (String words : List.of("失落 礦坑", "礦坑　失落", "番茄", "蕃茄", "龍與地下城", "D&D", "桌遊")) {
+            mvc.perform(get("/events/page").param("q", unique + " " + words))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.totalEvents").value(1))
+                    .andExpect(jsonPath("$.events[0].id").value(mine.getId().intValue()));
+        }
+        // 尚未提供無空白中文斷詞，也不將任意同音字當成同義字。
+        for (String words : List.of("失落礦坑", "失絡", "%", "_", "!", "失落 不存在")) {
+            mvc.perform(get("/events/page").param("q", unique + " " + words))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.totalEvents").value(0));
+        }
+        // 經過實際 Controller → Service → ExceptionHandler，驗證長度超限回傳 HTTP 400。
+        mvc.perform(get("/events/page").param("q", "字".repeat(101)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void publicSearchFiltersBeforePagingAndChecksActualAvailability() throws Exception {
         Member owner = createMember();
         String keyword = "Search_" + UUID.randomUUID();

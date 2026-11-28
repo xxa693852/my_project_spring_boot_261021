@@ -26,6 +26,7 @@ import student.jia.my_project_spring_boot_261021.response.EventPageResponse;
 import student.jia.my_project_spring_boot_261021.response.EventResponse;
 import student.jia.my_project_spring_boot_261021.service.CancellationNotificationQueue.Delivery;
 import student.jia.my_project_spring_boot_261021.service.EventService;
+import student.jia.my_project_spring_boot_261021.service.EventSearchTerms;
 
 import org.springframework.web.bind.annotation.PutMapping;
 import student.jia.my_project_spring_boot_261021.request.UpdateEventRequest;
@@ -176,6 +177,12 @@ public class EventController {
 
         public PublicEventController(EventService eventService) {
             this.eventService = eventService;
+        }
+
+        // 僅提供公開的同義詞設定，讓我的報名使用相同規則在自己的已載入資料內搜尋。
+        @GetMapping("/search-synonyms")
+        public List<List<String>> searchSynonyms() {
+            return EventSearchTerms.synonyms();
         }
 
         // 玩家查詢活動列表

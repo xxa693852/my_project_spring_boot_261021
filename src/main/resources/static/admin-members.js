@@ -189,6 +189,32 @@ async function openDetails(id) {
     }
 }
 
+// 會員建議使用同一支管理員 API；不把帳號、姓名或 Email 存進瀏覽器搜尋歷史。
+const memberSearchForm = document.getElementById("member-search");
+const memberSearchInput = document.getElementById("member-query");
+const memberSuggestions = DndSearchSuggestions.attach({
+    form: memberSearchForm,
+    input: memberSearchInput,
+    enabled: () => !busy && !management.hidden,
+    parameters: () => new URLSearchParams({ query: memberSearchInput.value.trim() }),
+    async load(params, signal) {
+        const response = await DndAdmin.request("/admin/members?" + params, { signal, cache: "no-store" });
+        if (!response.ok) throw new Error("無法取得會員建議");
+        const data = await response.json();
+        return { total: data.totalElements, items: data.items.map(member => ({
+            label: member.name + " · " + member.account + " · " + member.email,
+            title: member.name,
+            detail: member.account + " · " + member.email,
+            select() { if (!busy) openDetails(member.id); }
+        })) };
+    },
+    onAll() {
+        if (busy) return;
+        query = memberSearchInput.value.trim();
+        refresh(1);
+    }
+});
+
 document.getElementById("member-search").addEventListener("submit", event => {
     event.preventDefault();
     if (busy) return;
@@ -197,6 +223,7 @@ document.getElementById("member-search").addEventListener("submit", event => {
 });
 document.getElementById("clear-member-search").addEventListener("click", () => {
     if (busy) return;
+    memberSuggestions.close();
     document.getElementById("member-query").value = "";
     query = "";
     refresh(1);

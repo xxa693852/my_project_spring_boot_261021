@@ -10,11 +10,12 @@
     <script src="/auth.js?v=admin-member-bridge-1" defer></script>
     <script src="/line-notification-prompt.js?v=admin-member-bridge-1" defer></script>
     <script src="/cancel-registration-dialog.js?v=centered-cancel" defer></script>
-    <link rel="stylesheet" href="/event-search.css?v=1">
+    <link rel="stylesheet" href="/event-search.css?v=suggestion-polish-3">
     <link rel="stylesheet" href="/page-jump.css?v=1">
     <script src="/page-jump.js?v=1" defer></script>
-    <script src="/my-registrations.js?v=batch4-1" defer></script>
-    <script src="/search-history.js?v=1" defer></script>
+    <script src="/search-suggestions.js?v=2" defer></script>
+    <script src="/keyword-search.js?v=1" defer></script>
+    <script src="/my-registrations.js?v=suggestion-polish-3" defer></script>
 </head>
 <body class="my-registrations-page">
     <header class="site-header">
@@ -29,12 +30,12 @@
         <p id="message" role="status" aria-live="polite">報名紀錄載入中……</p>
         <button id="retry" type="button" hidden>重新載入</button>
         <p id="action-message" role="status" aria-live="polite"></p>
-        <form id="registration-search" autocomplete="off" data-search-history="dnd-registration-search-history" class="event-search" role="search" hidden>
+        <form id="registration-search" autocomplete="off" class="event-search" role="search" hidden>
             <div class="event-search-fields">
-                <div>
+                <div class="event-keyword-field">
                     <label for="registration-keyword">關鍵字</label>
-                    <input id="registration-keyword" name="keyword" type="search" placeholder="活動名稱或地點" autocomplete="off" list="registration-search-history">
-                    <datalist id="registration-search-history"></datalist>
+                    <input id="registration-keyword" name="keyword" type="search" maxlength="100" placeholder="活動名稱或地點，可用空白分隔" autocomplete="off" aria-describedby="registration-search-help">
+                    <small id="registration-search-help">多個關鍵字請用空白分隔，例如：失落 礦坑</small>
                 </div>
             </div>
             <div class="event-search-options">

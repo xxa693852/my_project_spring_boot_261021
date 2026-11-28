@@ -11,10 +11,10 @@
     <script src="/taipei-date-picker.js?v=1" defer></script>
     <link rel="stylesheet" href="/page-jump.css?v=2">
     <script src="/page-jump.js?v=1" defer></script>
-    <link rel="stylesheet" href="/event-search.css?v=1">
+    <link rel="stylesheet" href="/event-search.css?v=suggestion-polish-3">
     <script src="/event-validation.js?v=batch2-1" defer></script>
-    <script src="/admin-events.js?v=refund-report-1" defer></script>
-    <script src="/search-history.js?v=1" defer></script>
+    <script src="/search-suggestions.js?v=2" defer></script>
+    <script src="/admin-events.js?v=suggestion-polish-3" defer></script>
     <script src="/field-counters.js?v=batch3-1" defer></script>
 </head>
 <body>
@@ -115,13 +115,13 @@
                 </form>
             </dialog>
             <h2>全部活動</h2>
-            <form id="admin-event-search" autocomplete="off" data-search-history="dnd-admin-event-search-history" class="event-search" role="search">
+            <form id="admin-event-search" autocomplete="off" class="event-search" role="search">
                 <div class="event-search-fields">
-                    <div>
+                    <div class="event-keyword-field">
                         <label for="admin-event-keyword">關鍵字</label>
                         <input type="search" id="admin-event-keyword" name="keyword" maxlength="100"
-                               placeholder="活動名稱、地點或主持人" autocomplete="off" list="admin-event-search-history">
-                    <datalist id="admin-event-search-history"></datalist>
+                               placeholder="活動名稱、地點或主持人，可用空白分隔" autocomplete="off" aria-describedby="admin-event-search-help">
+                    <small id="admin-event-search-help">多個關鍵字請用空白分隔，例如：失落 礦坑</small>
                     </div>
                 </div>
                 <div class="event-search-options">

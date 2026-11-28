@@ -156,7 +156,7 @@ public class EventService {
                     Sort.Direction.DESC, "createdAt");
             // 先套用搜尋條件再分頁，總筆數才會涵蓋所有符合條件的活動。
             LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Taipei"));
-            Page<Event> matches = eventRepository.searchAdmin(eventKeywordPattern(keyword), editableOnly, now, pageRequest);
+            Page<Event> matches = eventRepository.searchAdmin(EventSearchTerms.groups(keyword), editableOnly, now, pageRequest);
             return toEventPageResponse(matches, page);
         }
 
@@ -429,7 +429,9 @@ public class EventService {
         }
 
         PageRequest pageRequest = eventPageRequest(page, PUBLIC_PAGE_SIZE, Sort.Direction.ASC, "startAt");
-        String pattern = eventKeywordPattern(keyword);
+        // 先整理文字，不在這裡查詢：例如「失落 番茄」會回傳 [[失落], [番茄, 蕃茄]]。
+        // 超過長度限制時 groups() 會拋出 IllegalArgumentException，交由既有 GlobalExceptionHandler 處理。
+        List<List<String>> keywordGroups = EventSearchTerms.groups(keyword);
         LocalDateTime startFrom = null;
         if (from != null) {
             startFrom = from.atStartOfDay();
@@ -438,23 +440,10 @@ public class EventService {
         if (through != null && !through.equals(LocalDate.of(9999, 12, 31))) {
             until = through.plusDays(1).atStartOfDay();
         }
-        Page<Event> matches = eventRepository.searchPublic(pattern, startFrom, until,
+        // Repository 回傳當頁活動及篩選後總筆數；正式列表與前端建議清單共用此流程。
+        Page<Event> matches = eventRepository.searchPublic(keywordGroups, startFrom, until,
                 beginnerOnly, availableOnly, newebPay.isReady(), LocalDateTime.now(ZoneId.of("Asia/Taipei")), pageRequest);
         return toEventPageResponse(matches, page);
-    }
-
-    // 將關鍵字轉成 LIKE 搜尋樣式；空白回傳 null，特殊字元跳脫後以一般文字搜尋。
-    private String eventKeywordPattern(String keyword) {
-        String pattern = null;
-        if (keyword != null && !keyword.isBlank()) {
-            String term = keyword.strip();
-            if (term.length() > 100) {
-                throw new IllegalArgumentException("搜尋關鍵字最多 100 字。");
-            }
-            // 將 LIKE 的特殊字元當成搜尋文字。
-            pattern = "%" + term.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
-        }
-        return pattern;
     }
 
     // 檢查頁碼並建立分頁條件；畫面從第 1 頁開始，JPA 的索引則從 0 開始。
